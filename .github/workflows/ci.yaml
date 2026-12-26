@@ -10,13 +10,13 @@ permissions:
 
 jobs:
   test:
-    name: Test (${{ matrix.devenv-version || 'nixpkgs' }} on ${{ matrix.system }})
+    name: Test (${{ matrix.devenv-version || 'rolling' }} on ${{ matrix.system }})
     runs-on: ${{ matrix.runner }}
 
     strategy:
       fail-fast: false
       matrix:
-        # An empty version installs devenv from nixpkgs.
+        # An empty version exercises the default rolling source.
         devenv-version: ["", "2.4.0"]
         system: [x86_64-linux, aarch64-linux, aarch64-darwin]
         include:
@@ -64,8 +64,10 @@ jobs:
         run: devenv shell printenv SETUP_DEVENV_PROFILE
 
   options:
-    name: Test (existing Nix, no shell)
+    name: Test (custom nixpkgs, existing Nix, no shell)
     runs-on: ubuntu-26.04
+    env:
+      NIXPKGS_REF: github:NixOS/nixpkgs/nixos-26.05
 
     steps:
       # The workspace root has no devenv.nix, so building the shell would fail.
@@ -83,6 +85,9 @@ jobs:
         with:
           install-nix: false
           build-shell: false
+          nixpkgs: ${{ env.NIXPKGS_REF }}
 
-      - name: Check devenv
-        run: devenv version
+      - name: Check the installed devenv comes from the requested flake
+        run: |
+          expected=$(nix eval --raw "$NIXPKGS_REF#devenv.outPath")
+          test "$(command -v devenv)" -ef "$expected/bin/devenv"
