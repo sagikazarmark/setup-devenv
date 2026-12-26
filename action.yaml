@@ -9,9 +9,13 @@ inputs:
   devenv-version:
     description: >-
       Version of devenv to install from its flake (for example `2.4.0` or `main`).
-      Installs devenv from nixpkgs when empty.
+      Takes precedence over `nixpkgs`.
     required: false
     default: ""
+  nixpkgs:
+    description: Flake reference providing the devenv CLI when `devenv-version` is unset.
+    required: false
+    default: github:cachix/devenv-nixpkgs/rolling
   install-nix:
     description: Install Nix. Disable it when the runner already has Nix.
     required: false
@@ -92,9 +96,10 @@ runs:
       shell: bash
       env:
         DEVENV_VERSION: ${{ inputs.devenv-version }}
+        NIXPKGS: ${{ inputs.nixpkgs }}
       run: |
         if [ -z "$DEVENV_VERSION" ]; then
-          nix profile install nixpkgs#devenv
+          nix profile install "${NIXPKGS}#devenv"
         else
           # Release tags carry a v prefix; branches such as main do not.
           case "$DEVENV_VERSION" in

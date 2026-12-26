@@ -9,19 +9,34 @@ pulls from the devenv binary cache, and builds the project's devenv shell.
 steps:
   - uses: actions/checkout@v7
 
-  - uses: sagikazarmark/setup-devenv@v1
+  - uses: sagikazarmark/setup-devenv@v0
 
   - run: devenv test
 ```
 
 The action builds the shell of the project in the working directory, so check out the repository first.
 
-### Pin a devenv version
+### Choose the nixpkgs source
 
-devenv comes from nixpkgs by default. Set `devenv-version` to install a release (or a branch, such as `main`) from the devenv flake instead:
+The action installs the devenv CLI from [devenv-nixpkgs rolling](https://github.com/cachix/devenv-nixpkgs/tree/rolling) by default.
+This only selects the CLI. The project's `devenv.yaml` and `devenv.lock` still determine the shell inputs.
+
+Set `nixpkgs` to a flake reference without the `#devenv` suffix. For example, to follow upstream `nixpkgs-unstable`:
 
 ```yaml
-- uses: sagikazarmark/setup-devenv@v1
+- uses: sagikazarmark/setup-devenv@v0
+  with:
+    nixpkgs: github:NixOS/nixpkgs/nixpkgs-unstable
+```
+
+Use `nixpkgs: nixpkgs` to keep the previous behavior of resolving `nixpkgs` through the runner's flake registry.
+
+### Pin a devenv version
+
+Set `devenv-version` to install a release (or a branch, such as `main`) directly from the devenv flake. This takes precedence over `nixpkgs`:
+
+```yaml
+- uses: sagikazarmark/setup-devenv@v0
   with:
     devenv-version: "2.4.0"
 ```
@@ -29,7 +44,7 @@ devenv comes from nixpkgs by default. Set `devenv-version` to install a release 
 ### Use additional Cachix caches
 
 ```yaml
-- uses: sagikazarmark/setup-devenv@v1
+- uses: sagikazarmark/setup-devenv@v0
   with:
     cachix-caches: my-cache,another-cache
 ```
@@ -39,7 +54,7 @@ devenv comes from nixpkgs by default. Set `devenv-version` to install a release 
 Set `profile` to activate a [devenv profile](https://devenv.sh/profiles/) for the shell build and every later devenv command in the job:
 
 ```yaml
-- uses: sagikazarmark/setup-devenv@v1
+- uses: sagikazarmark/setup-devenv@v0
   with:
     profile: ci
 
@@ -57,7 +72,7 @@ Otherwise it falls back to scanning the store, which also pushes paths substitut
 Push from the default branch only, so pull requests do not write to the cache:
 
 ```yaml
-- uses: sagikazarmark/setup-devenv@v1
+- uses: sagikazarmark/setup-devenv@v0
   with:
     cachix-cache: my-cache
     cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -69,7 +84,7 @@ Push from the default branch only, so pull requests do not write to the cache:
 Disable `build-shell` when the repository has no devenv configuration, or when you only need the `devenv` binary:
 
 ```yaml
-- uses: sagikazarmark/setup-devenv@v1
+- uses: sagikazarmark/setup-devenv@v0
   with:
     build-shell: false
 ```
@@ -78,7 +93,8 @@ Disable `build-shell` when the repository has no devenv configuration, or when y
 
 | Name | Description | Default |
 | --- | --- | --- |
-| `devenv-version` | Version of devenv to install from its flake (for example `2.4.0` or `main`). Installs devenv from nixpkgs when empty. | `""` |
+| `devenv-version` | Version of devenv to install from its flake (for example `2.4.0` or `main`). Takes precedence over `nixpkgs`. | `""` |
+| `nixpkgs` | Flake reference providing the devenv CLI when `devenv-version` is unset. | `github:cachix/devenv-nixpkgs/rolling` |
 | `install-nix` | Install Nix. Disable it when the runner already has Nix. | `true` |
 | `nix-config` | Gets appended to `/etc/nix/nix.conf` when Nix is installed. | `""` |
 | `nix-install-url` | URL of the Nix installer script. | `""` |
